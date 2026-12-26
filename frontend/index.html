@@ -45,72 +45,80 @@
         </div>
       </section>
       <div id="shop">
-        <div class="shortcuts" role="group" aria-label="Shop by category">
-          <button data-target="idols">
-            <img src="images/lord-ganesha-idol.webp" alt="" />Idols
-          </button>
-          <button data-target="coins">
-            <img src="images/lakshmi-coin.webp" alt="" />Coins
-          </button>
-          <button data-target="big">
-            <img src="images/lavb3.png" alt="" />Incense sticks<br />Big box
-          </button>
-          <button data-target="small">
-            <img src="images/jasb3.png" alt="" />Incense sticks<br />Small box
-          </button>
-          <button data-target="cones">
-            <img src="images/rose2.png" alt="" />Incense cones
-          </button>
+        <div class="shortcuts">
+          <div role="group" aria-labelledby="sculpture-links">
+            <span id="sculpture-links">Sculptures</span>
+            <button data-target="idols">
+              <img src="images/lord-ganesha-idol.webp" alt="" />Idols
+            </button>
+            <button data-target="coins">
+              <img src="images/lakshmi-coin.webp" alt="" />Coins
+            </button>
+          </div>
+          <div role="group" aria-labelledby="fragrance-links">
+            <span id="fragrance-links">Fragrance</span>
+            <button data-target="big">
+              <img src="images/lavb3.png" alt="" />Incense sticks<br />Big box
+            </button>
+            <button data-target="small">
+              <img src="images/jasb3.png" alt="" />Incense sticks<br />Small box
+            </button>
+            <button data-target="cones">
+              <img src="images/rose2.png" alt="" />Incense cones
+            </button>
+          </div>
         </div>
-        <section
-          class="shelf"
-          id="sculptures"
-          data-view="idols"
-          aria-labelledby="sculptures-title"
-        >
-          <div class="intro">
-            <div class="ornament" aria-hidden="true">
-              <svg viewBox="0 0 24 24">
-                <path
-                  d="M12 19Q4 14 12 3Q20 14 12 19ZM12 19Q4 20 4 8L9 10M12 19Q20 20 20 8L15 10M12 19Q3 21 1 14L5 13M12 19Q21 21 23 14L19 13"
-                />
-              </svg>
+        <section id="sculptures" aria-labelledby="sculptures-title">
+          <section
+            class="shelf"
+            id="idols"
+            data-view="idols"
+            aria-label="Idols"
+          >
+            <div class="intro">
+              <div class="ornament" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <path
+                    d="M12 19Q4 14 12 3Q20 14 12 19ZM12 19Q4 20 4 8L9 10M12 19Q20 20 20 8L15 10M12 19Q3 21 1 14L5 13M12 19Q21 21 23 14L19 13"
+                  />
+                </svg>
+              </div>
+              <h2 id="sculptures-title">Sculptures</h2>
+              <p>Divine forms, eternal presence</p>
+              <button
+                class="explore"
+                aria-expanded="false"
+                aria-controls="sculptures-products"
+              >
+                Explore All
+              </button>
             </div>
-            <h2 id="sculptures-title">Sculptures</h2>
-            <p>Divine forms, eternal presence</p>
-            <button
-              class="explore"
-              aria-expanded="false"
-              aria-controls="sculptures-products"
-            >
-              Explore All
-            </button>
-          </div>
-        </section>
-        <section
-          class="shelf"
-          id="coins"
-          data-view="coins"
-          aria-labelledby="coins-title"
-        >
-          <div class="intro">
-            <div class="ornament" aria-hidden="true">
-              <svg viewBox="0 0 24 24">
-                <circle cx="12" cy="12" r="9" />
-                <circle cx="12" cy="12" r="6.7" />
-                <path d="M12 7Q6 12 12 17Q18 12 12 7Z" />
-              </svg>
+          </section>
+          <section
+            class="shelf"
+            id="coins"
+            data-view="coins"
+            aria-labelledby="coins-title"
+          >
+            <div class="intro">
+              <div class="ornament" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="9" />
+                  <circle cx="12" cy="12" r="6.7" />
+                  <path d="M12 7Q6 12 12 17Q18 12 12 7Z" />
+                </svg>
+              </div>
+              <h3 id="coins-title">Coins</h3>
+              <p>A collection of blessings<br />in every coin</p>
+              <button
+                class="explore"
+                aria-expanded="false"
+                aria-controls="coins-products"
+              >
+                Explore All
+              </button>
             </div>
-            <h2 id="coins-title">Coins</h2>
-            <p>A collection of blessings<br />in every coin</p>
-            <button
-              class="explore"
-              aria-expanded="false"
-              aria-controls="coins-products"
-            >
-              Explore All
-            </button>
-          </div>
+          </section>
         </section>
         <section
           class="shelf"

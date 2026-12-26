@@ -21,7 +21,6 @@ try {
 let cart = [];
 let whatsappURL = "";
 let processing = false;
-let viewingOrder = false;
 
 function quantity(name) {
   return cart.find((line) => line.name === name)?.qty || 0;
@@ -83,6 +82,9 @@ function initShelf(section) {
   const explore = section.querySelector(".explore");
   list.id = explore.getAttribute("aria-controls");
   const isFragrance = section.id === "fragrance";
+  const label =
+    section.getAttribute("aria-label") ||
+    section.querySelector(".intro :is(h2,h3)").textContent;
   const scents = {
     big: "Incense sticks · Big box",
     small: "Incense sticks · Small box",
@@ -122,7 +124,8 @@ function initShelf(section) {
     explore.setAttribute("aria-expanded", String(expanded));
     explore.textContent = expanded ? "Show Less" : "Explore All";
     list.dataset.categoryView = category;
-    const title = scents[category] || section.querySelector("h2").textContent;
+    explore.setAttribute("aria-label", explore.textContent + " " + label);
+    const title = scents[category] || label;
     list.setAttribute("aria-label", title);
     list.replaceChildren();
     let items = products.filter((p) => p.category === category);
@@ -172,28 +175,29 @@ function initShelf(section) {
   };
   for (const shortcut of document.querySelectorAll(".shortcuts button")) {
     const key = shortcut.dataset.target;
-    if (key === category || (isFragrance && scents[key]))
+    if (key === category || (isFragrance && scents[key])) {
+      shortcut.setAttribute("aria-controls", list.id);
       shortcut.onclick = () => select(key);
+    }
   }
   render();
   return render;
 }
 
 function showDock() {
+  const viewingOrder =
+    get("order").getBoundingClientRect().top < window.innerHeight * 0.25;
   get("dock").hidden = !cart.length || viewingOrder;
-  document.body.classList.toggle("has-cart", !!cart.length);
 }
-new IntersectionObserver(
-  ([entry]) => {
-    viewingOrder = entry.isIntersecting;
-    showDock();
-  },
-  { rootMargin: "0px 0px -160px 0px" },
-).observe(get("order"));
+// Keep the count visible while shopping, even when checkout is partly on screen.
+window.addEventListener("scroll", showDock, { passive: true });
+window.addEventListener("resize", showDock);
+new ResizeObserver(showDock).observe(get("shop"));
 
 function updateCartDisplay() {
   const count = cart.reduce((sum, item) => sum + item.qty, 0);
   const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+  document.body.classList.toggle("has-cart", !!count);
   get("count").textContent = count;
   const thumbs = get("dock").querySelector(".thumbs");
   thumbs.replaceChildren();
