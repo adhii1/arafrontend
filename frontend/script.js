@@ -21,6 +21,16 @@ try {
 let cart = [];
 let whatsappURL = "";
 let processing = false;
+// The previous API only supports the original fragrance products.
+let catalogReady = false;
+function pendingSculpture(product) {
+  return !catalogReady && ["coins", "idols"].includes(product?.category);
+}
+function cartPending() {
+  return cart.some((line) =>
+    pendingSculpture(products.find((p) => p.name === line.name)),
+  );
+}
 
 function quantity(name) {
   return cart.find((line) => line.name === name)?.qty || 0;
@@ -60,7 +70,11 @@ function controls(container, product) {
   if (qty) {
     button("−", qty === 1 ? "Remove" : "Decrease", -1);
     container.append(String(qty));
-    button("+", "Increase", 1);
+    button("+", "Increase", 1).disabled = pendingSculpture(product);
+  } else if (pendingSculpture(product)) {
+    container.textContent = "Pending";
+    container.title = "Waiting for the sculpture catalog";
+    return;
   } else {
     const add = button("Add to cart", "Add", 1);
     add.title = "Add to cart";
@@ -210,7 +224,11 @@ function updateCartDisplay() {
   get("dock").querySelector("strong").textContent =
     count + (count === 1 ? " item" : " items") + " · " + money(total);
   showDock();
-  get("submitOrderBtn").disabled = processing || !count;
+  get("submitOrderBtn").disabled = processing || !count || cartPending();
+  if (!processing)
+    get("submitOrderBtn").textContent = cartPending()
+      ? "Waiting for sculpture catalog"
+      : "Proceed to Pay";
   get("cartTotalDisplay").style.display = count ? "block" : "none";
   get("cartTotalDisplay").textContent = "Subtotal  " + money(total);
   document.querySelectorAll(".rows li").forEach((card) => {
@@ -269,33 +287,46 @@ try {
 } catch {}
 updateCartDisplay();
 
-fetch(BASE_URL + "/api/products")
-  .then(async (response) => {
-    if (!response.ok) throw new Error("Catalog unavailable");
-    const latest = await response.json();
-    if (
-      processing ||
-      !Array.isArray(latest) ||
-      JSON.stringify(latest) === JSON.stringify(products)
-    )
-      return;
-    products = latest;
-    try {
-      localStorage.setItem("ara-products", JSON.stringify(products));
-    } catch {}
-    cart = cart.flatMap((line) => {
-      const current = products.find((p) => p.name === line.name);
-      return current ? [{ ...line, price: current.price }] : [];
+function loadCatalog() {
+  return fetch(BASE_URL + "/api/products")
+    .then(async (response) => {
+      if (!response.ok) throw new Error("Catalog unavailable");
+      const latest = await response.json();
+      if (!Array.isArray(latest)) throw new Error("Invalid catalog");
+      if (processing) {
+        setTimeout(loadCatalog, 5000);
+        return;
+      }
+      catalogReady = true;
+      if (JSON.stringify(latest) === JSON.stringify(products)) {
+        updateCartDisplay();
+        return;
+      }
+      products = latest;
+      try {
+        localStorage.setItem("ara-products", JSON.stringify(products));
+      } catch {}
+      cart = cart.flatMap((line) => {
+        const current = products.find((p) => p.name === line.name);
+        return current ? [{ ...line, price: current.price }] : [];
+      });
+      refreshShelves.forEach((refresh) => refresh());
+      updateCartDisplay();
+    })
+    .catch((error) => {
+      console.warn("Using bundled catalog", error);
+      document.querySelectorAll("#sculptures .actions").forEach((action) => {
+        if (!action.children.length) action.textContent = "Soon";
+      });
+      setTimeout(loadCatalog, 60000);
     });
-    refreshShelves.forEach((refresh) => refresh());
-    updateCartDisplay();
-  })
-  .catch((error) => console.warn("Using bundled catalog", error));
+}
+loadCatalog();
 
 function finishCheckout() {
   processing = false;
   get("submitOrderBtn").innerText = "Proceed to Pay";
-  get("submitOrderBtn").disabled = !cart.length;
+  get("submitOrderBtn").disabled = !cart.length || cartPending();
 }
 
 // ===== ORDER FORM SUBMIT & RAZORPAY =====
@@ -310,7 +341,7 @@ document
     }
 
     const submitBtn = document.getElementById("submitOrderBtn");
-    if (processing) return;
+    if (processing || cartPending()) return;
     processing = true;
     submitBtn.disabled = true;
     submitBtn.innerText = "Processing...";
