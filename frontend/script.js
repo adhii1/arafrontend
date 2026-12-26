@@ -62,7 +62,12 @@ function controls(container, product) {
     button("−", qty === 1 ? "Remove" : "Decrease", -1);
     container.append(String(qty));
     button("+", "Increase", 1);
-  } else button("Add to cart", "Add", 1);
+  } else {
+    const add = button("Add to cart", "Add", 1);
+    add.title = "Add to cart";
+    add.innerHTML =
+      '<svg aria-hidden="true"><use href="#bag"/></svg><span>Add to cart</span>';
+  }
   if (focused)
     (
       container.querySelector('[data-action="' + focused + '"]') ||
@@ -107,7 +112,8 @@ function initShelf(section) {
     filters.forEach((btn) =>
       btn.setAttribute("aria-pressed", String(btn === selected)),
     );
-    list.setAttribute("aria-label", selected.textContent);
+    list.dataset.categoryView = selected.dataset.category;
+    list.setAttribute("aria-label", selected.textContent.trim());
     list.replaceChildren();
     for (const product of products.filter(
       (p) => p.category === selected.dataset.category,
@@ -135,6 +141,17 @@ function initShelf(section) {
   return refresh;
 }
 
+for (const shortcut of document.querySelectorAll(".shortcuts button")) {
+  shortcut.onclick = () => {
+    const filter = document.querySelector(
+      '[data-category="' + shortcut.dataset.target + '"]',
+    );
+    filter.click();
+    filter.focus({ preventScroll: true });
+    filter.closest(".shelf").scrollIntoView({ block: "start" });
+  };
+}
+
 function showDock() {
   get("dock").hidden = !cart.length || viewingOrder;
   document.body.classList.toggle("has-cart", !!cart.length);
@@ -151,6 +168,14 @@ function updateCartDisplay() {
   const count = cart.reduce((sum, item) => sum + item.qty, 0);
   const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
   get("count").textContent = count;
+  const thumbs = get("dock").querySelector(".thumbs");
+  thumbs.replaceChildren();
+  for (const item of cart.slice(-3)) {
+    const img = new Image();
+    img.alt = "";
+    img.src = "images/" + products.find((p) => p.name === item.name).image;
+    thumbs.append(img);
+  }
   get("dock").querySelector("strong").textContent =
     count + (count === 1 ? " item" : " items") + " · " + money(total);
   showDock();

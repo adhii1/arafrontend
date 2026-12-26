@@ -11,7 +11,9 @@
   <body>
     <svg width="0" height="0" style="position: absolute" aria-hidden="true">
       <symbol id="bag" viewBox="0 0 24 24">
-        <path d="M4 7h16l1 15H3L4 7Zm4 3V6a4 4 0 0 1 8 0v4" />
+        <path
+          d="M1 3h3l3.5 13h12l2-10H5M9 20a1.3 1.3 0 1 0 0 .1M20 20a1.3 1.3 0 1 0 0 .1"
+        />
       </symbol>
       <symbol id="lotus" viewBox="0 0 48 48">
         <circle cx="24" cy="24" r="22" />
@@ -36,13 +38,30 @@
     <main>
       <section class="hero">
         <div>
-          <small>ARA &nbsp; ✦ &nbsp; SPACE DESIGN STUDIOZ</small>
+          <small>Divine &nbsp; • &nbsp; Elegant &nbsp; • &nbsp; Timeless</small>
           <h1>Fragrance for Soul</h1>
-          <p>Bring calm and devotion to your daily rituals.</p>
-          <a href="#shop">Explore collection <span>→</span></a>
+          <p>Bring home positivity, peace and devotion.</p>
+          <a href="#shop">Explore Collection <span>→</span></a>
         </div>
       </section>
       <div id="shop">
+        <div class="shortcuts" role="group" aria-label="Shop by category">
+          <button data-target="idols">
+            <img src="images/lord-ganesha-idol.webp" alt="" />Idols
+          </button>
+          <button data-target="coins">
+            <img src="images/lakshmi-coin.webp" alt="" />Coins
+          </button>
+          <button data-target="big">
+            <img src="images/lavb3.png" alt="" />Incense sticks<br />Big box
+          </button>
+          <button data-target="small">
+            <img src="images/jasb3.png" alt="" />Incense sticks<br />Small box
+          </button>
+          <button data-target="cones">
+            <img src="images/rose2.png" alt="" />Incense cones
+          </button>
+        </div>
         <section
           class="shelf"
           id="sculptures"
@@ -97,8 +116,9 @@
       </template>
       <div role="status" class="sr" id="announcement"></div>
       <a href="#order" id="dock" hidden
-        ><svg><use href="#bag" /></svg><strong></strong
-        ><span>View cart →</span></a
+        ><svg><use href="#bag" /></svg>
+        <div class="thumbs" aria-hidden="true"></div>
+        <strong></strong><span>View cart →</span></a
       >
       <section class="section" id="order">
         <div class="container center">
