@@ -1,568 +1,383 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ARA · Sculptures &amp; Fragrance</title>
+    <link rel="icon" href="images/STICKER.jpg.jpeg" type="image/png" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
 
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ARA</title>
-  <link rel="icon" href="images/STICKER.jpg.jpeg" type="image/png">
-  <link rel="stylesheet" href="./style.css">
-</head>
-
-<body>
-
-  <!-- NAVBAR -->
-  <header class="nav">
-    <div class="container nav-inner">
-
-      <!-- LEFT SIDE (LOGO + NAME) -->
-      <div class="logo-box">
-        <img src="images/top1.png" alt="logo">
-        <span>ARA</span>
-      </div>
-
-      <!-- RIGHT SIDE MENU -->
-      <div class="hamburger" id="hamburger" onclick="toggleMenu()">
-        <span></span>
-        <span></span>
-        <span></span>
-      </div>
-      <nav class="menu" id="nav-menu">
-        <a href="#" onclick="toggleMenu()">Home</a>
-        <a href="#about" onclick="toggleMenu()">About</a>
-        <a href="#services" onclick="toggleMenu()">Services</a>
-        <a href="#shop" onclick="toggleMenu()">Fragrances</a>
-        <a href="#order" onclick="toggleMenu()">Order</a>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="bag" viewBox="0 0 24 24">
+        <path d="M4 7h16l1 15H3L4 7Zm4 3V6a4 4 0 0 1 8 0v4" />
+      </symbol>
+      <symbol id="lotus" viewBox="0 0 48 48">
+        <circle cx="24" cy="24" r="22" />
+        <path
+          d="M24 38Q9 25 24 9Q39 25 24 38ZM24 38Q9 34 11 16Q25 21 24 38Q23 21 37 16Q39 34 24 38ZM24 38Q10 39 7 25Q18 26 24 38Q30 26 41 25Q38 39 24 38Z"
+        />
+      </symbol>
+    </svg>
+    <header>
+      <a class="brand" href="#" aria-label="ARA home"
+        ><svg><use href="#lotus" /></svg>ara</a
+      >
+      <nav aria-label="Main">
+        <a href="#">Home</a><a href="#sculptures">Sculptures</a
+        ><a href="#fragrance">Fragrance</a><a href="#about">About</a
+        ><a href="#services">Services</a>
       </nav>
-
-    </div>
-  </header>
-
-  <!-- HERO -->
-  <section class="hero">
-    <!-- REPLACE IMAGE BELOW -->
-    <img src="images/home.png" alt="hero">
-
-    <div class="hero-box">
-      <h1>ARA by space design studioz</h1>
-      <div class="line"></div>
-      <p>Find your Fragrance for soul.</p>
-    </div>
-  </section>
-
-  <!-- ABOUT -->
-  <section id="about" class="about-section">
-    <div class="about-container">
-
-      <!-- LEFT IMAGE -->
-      <div class="about-image">
-        <img src="images/about.png" alt="About ARA">
+      <a class="bag" href="#order"
+        ><svg><use href="#bag" /></svg>Cart <b id="count">0</b></a
+      >
+    </header>
+    <main>
+      <section class="hero">
+        <div>
+          <small>ARA &nbsp; ✦ &nbsp; SPACE DESIGN STUDIOZ</small>
+          <h1>Fragrance for Soul</h1>
+          <p>Bring calm and devotion to your daily rituals.</p>
+          <a href="#shop">Explore collection <span>→</span></a>
+        </div>
+      </section>
+      <div id="shop">
+        <section
+          class="shelf"
+          id="sculptures"
+          aria-labelledby="sculptures-title"
+        >
+          <div class="intro">
+            <small>✦ &nbsp; Sacred forms</small>
+            <h2 id="sculptures-title">Sculptures</h2>
+            <div class="filters">
+              <button data-category="idols" aria-pressed="true">Idols</button>
+              <button data-category="coins" aria-pressed="false">Coins</button>
+            </div>
+          </div>
+        </section>
+        <section class="shelf" id="fragrance" aria-labelledby="fragrance-title">
+          <div class="intro">
+            <small>✦ &nbsp; Ritual scents</small>
+            <h2 id="fragrance-title">Fragrance</h2>
+            <div class="filters">
+              <button data-category="big" aria-pressed="true">
+                Incense sticks · Big box
+              </button>
+              <button data-category="small" aria-pressed="false">
+                Incense sticks · Small box
+              </button>
+              <button data-category="cones" aria-pressed="false">
+                Incense cones
+              </button>
+            </div>
+          </div>
+        </section>
       </div>
+      <template id="shelf-controls">
+        <div class="rows">
+          <ul tabindex="0"></ul>
+          <p class="empty" hidden>No items available in this collection yet.</p>
+          <div class="pages">
+            <button aria-label="Previous products">←</button><span></span
+            ><button aria-label="Next products">→</button>
+          </div>
+        </div>
+      </template>
+      <template id="card">
+        <li>
+          <img loading="lazy" alt="" />
+          <div class="details">
+            <h3></h3>
+            <strong></strong>
+            <div class="actions"></div>
+          </div>
+        </li>
+      </template>
+      <div role="status" class="sr" id="announcement"></div>
+      <a href="#order" id="dock" hidden
+        ><svg><use href="#bag" /></svg><strong></strong
+        ><span>View cart →</span></a
+      >
+      <section class="section" id="order">
+        <div class="container center">
+          <h2>Checkout</h2>
+          <div class="line center-line"></div>
 
-      <!-- RIGHT TEXT -->
-      <div class="about-content">
-        <h2>About ARA</h2>
-        <div class="line"></div>
+          <div class="checkout-wrapper">
+            <!-- Cart Summary -->
+            <div class="cart-summary">
+              <h3>Your Cart</h3>
+              <ul id="cartItemsList">
+                <li>Cart is empty</li>
+              </ul>
+              <div
+                id="cartTotalDisplay"
+                style="font-weight: bold; margin-top: 10px; display: none"
+              >
+                Total: ₹0
+              </div>
+            </div>
 
+            <!-- Form -->
+            <form id="orderForm" class="styled-form">
+              <input
+                type="text"
+                id="name"
+                placeholder="Full Name"
+                aria-label="Full Name"
+                required
+              />
+              <input
+                type="text"
+                id="phone"
+                placeholder="Phone Number"
+                aria-label="Phone Number"
+                required
+              />
+
+              <h4 class="address-title">Delivery Address</h4>
+              <input
+                type="text"
+                id="houseNo"
+                placeholder="House No / Flat No"
+                aria-label="House No / Flat No"
+                required
+              />
+              <input
+                type="text"
+                id="street1"
+                placeholder="Street 1"
+                aria-label="Street 1"
+                required
+              />
+              <input
+                type="text"
+                id="street2"
+                placeholder="Street 2 (Optional)"
+                aria-label="Street 2 (Optional)"
+              />
+              <input
+                type="text"
+                id="landmark"
+                placeholder="Landmark"
+                aria-label="Landmark"
+                required
+              />
+              <div class="form-row">
+                <input
+                  type="text"
+                  id="city"
+                  placeholder="City"
+                  aria-label="City"
+                  required
+                />
+                <input
+                  type="text"
+                  id="state"
+                  placeholder="State"
+                  aria-label="State"
+                  required
+                />
+              </div>
+              <input
+                type="text"
+                id="pincode"
+                placeholder="Pincode"
+                aria-label="Pincode"
+                required
+              />
+
+              <button
+                type="submit"
+                class="submit-btn"
+                id="submitOrderBtn"
+                disabled
+              >
+                Proceed to Pay
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+      <!-- ABOUT -->
+      <section id="about" class="about-section">
+        <div class="about-container">
+          <!-- LEFT IMAGE -->
+          <div class="about-image">
+            <img src="images/about.png" alt="About ARA" />
+          </div>
+
+          <!-- RIGHT TEXT -->
+          <div class="about-content">
+            <h2>About ARA</h2>
+            <div class="line"></div>
+
+            <p>
+              ARA by Space Design Studioz is a premium fragrance brand crafted
+              for calm, elegance, and everyday rituals. Our agarbathi and dhoop
+              cones are designed with natural ingredients to deliver a soft,
+              non-irritating aroma that gently fills your space with warmth and
+              tranquility.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SERVICES -->
+      <section id="services" class="services-section">
+        <div class="services-container">
+          <h2>SERVICES</h2>
+          <div class="line center-line"></div>
+
+          <div class="services-grid">
+            <!-- SERVICE 1 -->
+            <div class="service-card">
+              <img src="images/service1.png" alt="Incense Sticks" />
+
+              <h3>Premium Incense Sticks</h3>
+
+              <p>
+                Our premium fragrances are crafted to offer a rich, refined, and
+                long-lasting aroma that brings a sense of elegance and depth to
+                your space.
+              </p>
+
+              <p class="found">
+                Found in: Sugandh, Sindhu, Kewda, Banras, Sandalwood
+              </p>
+            </div>
+
+            <!-- SERVICE 2 -->
+            <div class="service-card">
+              <img src="images/service2.png" alt="Calming Aromas" />
+
+              <h3>Calming Aromas</h3>
+
+              <p>
+                Our calming fragrances are designed to create a soothing and
+                peaceful atmosphere, helping you unwind and relax.
+              </p>
+
+              <p class="found">Found in: Lavender, Rose, Jasmine, Sambrani</p>
+            </div>
+
+            <!-- SERVICE 3 -->
+            <div class="service-card">
+              <img src="images/service3.png" alt="Dhoop Cones" />
+
+              <h3>Premium Dhoop Cones</h3>
+
+              <p>
+                Our premium dhoop cones are crafted to deliver a richer, more
+                intense fragrance experience that quickly fills your space with
+                depth and warmth.
+              </p>
+
+              <p class="found">Found in: Kewda, Rose, Sugandh</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <!-- SUCCESS POPUP -->
+    <div id="successPopup" class="popup">
+      <div class="popup-box">
+        <h3>Order Placed Successfully</h3>
         <p>
-          ARA by Space Design Studioz is a premium fragrance brand crafted for calm,
-          elegance, and everyday rituals. Our agarbathi and dhoop cones are designed
-          with natural ingredients to deliver a soft, non-irritating aroma that gently
-          fills your space with warmth and tranquility.
+          Your order has been successfully placed! For faster service and
+          verification, you will now be redirected to WhatsApp to confirm your
+          order and location.
+        </p>
+        <button onclick="goToWhatsApp()">Finish</button>
+      </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="site-footer">
+      <div class="footer-links">
+        <button onclick="openPolicyModal('privacyModal')">
+          Privacy Policy
+        </button>
+        <button onclick="openPolicyModal('termsModal')">
+          Terms &amp; Conditions
+        </button>
+        <button onclick="openPolicyModal('refundModal')">Refund Policy</button>
+        <button onclick="openPolicyModal('contactModal')">
+          Contact Information
+        </button>
+      </div>
+    </footer>
+
+    <!-- POLICY MODALS -->
+    <div
+      id="privacyModal"
+      class="policy-modal"
+      onclick="closePolicyModalOutside(event, 'privacyModal')"
+    >
+      <div class="policy-box">
+        <span class="close-policy" onclick="closePolicyModal('privacyModal')"
+          >&times;</span
+        >
+        <h4>Privacy Policy</h4>
+        <p>
+          We respect customer privacy and securely process order information
+          only for order fulfillment and support.
         </p>
       </div>
-
     </div>
-  </section>
 
-  <!-- SERVICES -->
-  <section id="services" class="services-section">
-    <div class="services-container">
-
-      <h2>SERVICES</h2>
-      <div class="line center-line"></div>
-
-      <div class="services-grid">
-
-        <!-- SERVICE 1 -->
-        <div class="service-card">
-          <img src="images/service1.png" alt="Incense Sticks">
-
-          <h3>Premium Incense Sticks</h3>
-
-
-          <p>
-            Our premium fragrances are crafted to offer a rich, refined, and long-lasting aroma
-            that brings a sense of elegance and depth to your space.
-          </p>
-
-          <p class="found">
-            Found in: Sugandh, Sindhu, Kewda, Banras, Sandalwood
-          </p>
-        </div>
-
-        <!-- SERVICE 2 -->
-        <div class="service-card">
-          <img src="images/service2.png" alt="Calming Aromas">
-
-          <h3>Calming Aromas</h3>
-
-
-          <p>
-            Our calming fragrances are designed to create a soothing and peaceful atmosphere,
-            helping you unwind and relax.
-          </p>
-
-          <p class="found">
-            Found in: Lavender, Rose, Jasmine, Sambrani
-          </p>
-        </div>
-
-        <!-- SERVICE 3 -->
-        <div class="service-card">
-          <img src="images/service3.png" alt="Dhoop Cones">
-
-          <h3>Premium Dhoop Cones</h3>
-
-
-          <p>
-            Our premium dhoop cones are crafted to deliver a richer, more intense fragrance
-            experience that quickly fills your space with depth and warmth.
-          </p>
-
-          <p class="found">
-            Found in: Kewda, Rose, Sugandh
-          </p>
-        </div>
-
+    <div
+      id="termsModal"
+      class="policy-modal"
+      onclick="closePolicyModalOutside(event, 'termsModal')"
+    >
+      <div class="policy-box">
+        <span class="close-policy" onclick="closePolicyModal('termsModal')"
+          >&times;</span
+        >
+        <h4>Terms &amp; Conditions</h4>
+        <p>
+          Orders are processed after successful payment confirmation. Product
+          availability and delivery timelines may vary.
+        </p>
       </div>
-
     </div>
-  </section>
 
-  <!-- SHOP CAROUSELS -->
-  <section id="shop" class="shop-section light">
-    <div class="container center">
-      <h2>Our Collection</h2>
-      <div class="line center-line"></div>
-
-      <!-- BIG BOX -->
-      <div class="category-section">
-        <h3 class="category-title">Big Box</h3>
-        <div class="carousel-container">
-          <button class="carousel-btn prev-btn" onclick="slideCarousel('big-box-carousel', -1)">&#10094;</button>
-          <div class="carousel-track-wrapper">
-            <div class="carousel-track" id="big-box-carousel">
-              <div class="product-card">
-                <img src="images/lavb3.png" alt="Lavender">
-                <h3>Lavender</h3>
-                <p class="price">₹ 250</p>
-                <div class="stars">★★★★★</div>
-                <div class="qty-selector">
-                  <button type="button" onclick="changeQty(this, -1)">-</button>
-                  <input type="number" value="1" min="1" readonly>
-                  <button type="button" onclick="changeQty(this, 1)">+</button>
-                </div>
-                <button class="add-to-cart-btn" onclick="addToCart('Lavender (Big Box)', this)">Add to Cart</button>
-              </div>
-              <div class="product-card">
-                <img src="images/jawb4.png" alt="Jawadhu">
-                <h3>Jawadhu</h3>
-                <p class="price">₹ 250</p>
-                <div class="stars">★★★★☆</div>
-                <div class="qty-selector">
-                  <button type="button" onclick="changeQty(this, -1)">-</button>
-                  <input type="number" value="1" min="1" readonly>
-                  <button type="button" onclick="changeQty(this, 1)">+</button>
-                </div>
-                <button class="add-to-cart-btn" onclick="addToCart('Jawadhu (Big Box)', this)">Add to Cart</button>
-              </div>
-              <div class="product-card">
-                <img src="images/hib4.png" alt="Hibiscus">
-                <h3>Hibiscus</h3>
-                <p class="price">₹ 250</p>
-                <div class="stars">★★★★☆</div>
-                <div class="qty-selector">
-                  <button type="button" onclick="changeQty(this, -1)">-</button>
-                  <input type="number" value="1" min="1" readonly>
-                  <button type="button" onclick="changeQty(this, 1)">+</button>
-                </div>
-                <button class="add-to-cart-btn" onclick="addToCart('Hibiscus (Big Box)', this)">Add to Cart</button>
-              </div>
-              <div class="product-card">
-                <img src="images/jasb3.png" alt="Jasmine">
-                <h3>Jasmine</h3>
-                <p class="price">₹ 250</p>
-                <div class="stars">★★★★☆</div>
-                <div class="qty-selector">
-                  <button type="button" onclick="changeQty(this, -1)">-</button>
-                  <input type="number" value="1" min="1" readonly>
-                  <button type="button" onclick="changeQty(this, 1)">+</button>
-                </div>
-                <button class="add-to-cart-btn" onclick="addToCart('Jasmine (Big Box)', this)">Add to Cart</button>
-              </div>
-              <div class="product-card">
-                <img src="images/kewb2.png" alt="Kewda">
-                <h3>Kewda</h3>
-                <p class="price">₹ 250</p>
-                <div class="stars">★★★★☆</div>
-                <div class="qty-selector">
-                  <button type="button" onclick="changeQty(this, -1)">-</button>
-                  <input type="number" value="1" min="1" readonly>
-                  <button type="button" onclick="changeQty(this, 1)">+</button>
-                </div>
-                <button class="add-to-cart-btn" onclick="addToCart('Kewda (Big Box)', this)">Add to Cart</button>
-              </div>
-              <div class="product-card">
-                <img src="images/sugb1.png" alt="Sugandh">
-                <h3>Sugandh</h3>
-                <p class="price">₹ 250</p>
-                <div class="stars">★★★★☆</div>
-                <div class="qty-selector">
-                  <button type="button" onclick="changeQty(this, -1)">-</button>
-                  <input type="number" value="1" min="1" readonly>
-                  <button type="button" onclick="changeQty(this, 1)">+</button>
-                </div>
-                <button class="add-to-cart-btn" onclick="addToCart('Sugandh (Big Box)', this)">Add to Cart</button>
-              </div>
-              <div class="product-card">
-                <img src="images/sindhub2.png" alt="Sindhu">
-                <h3>Sindhu</h3>
-                <p class="price">₹ 250</p>
-                <div class="stars">★★★★☆</div>
-                <div class="qty-selector">
-                  <button type="button" onclick="changeQty(this, -1)">-</button>
-                  <input type="number" value="1" min="1" readonly>
-                  <button type="button" onclick="changeQty(this, 1)">+</button>
-                </div>
-                <button class="add-to-cart-btn" onclick="addToCart('Sindhu (Big Box)', this)">Add to Cart</button>
-              </div>
-              <div class="product-card">
-                <img src="images/banrasbig1.png" alt="Banaras">
-                <h3>Banaras</h3>
-                <p class="price">₹ 250</p>
-                <div class="stars">★★★★☆</div>
-                <div class="qty-selector">
-                  <button type="button" onclick="changeQty(this, -1)">-</button>
-                  <input type="number" value="1" min="1" readonly>
-                  <button type="button" onclick="changeQty(this, 1)">+</button>
-                </div>
-                <button class="add-to-cart-btn" onclick="addToCart('Banaras (Big Box)', this)">Add to Cart</button>
-              </div>
-              <div class="product-card">
-                <img src="images/pinb1.png" alt="Pineapple">
-                <h3>Pineapple</h3>
-                <p class="price">₹ 250</p>
-                <div class="stars">★★★★☆</div>
-                <div class="qty-selector">
-                  <button type="button" onclick="changeQty(this, -1)">-</button>
-                  <input type="number" value="1" min="1" readonly>
-                  <button type="button" onclick="changeQty(this, 1)">+</button>
-                </div>
-                <button class="add-to-cart-btn" onclick="addToCart('Pineapple (Big Box)', this)">Add to Cart</button>
-              </div>
-              <div class="product-card">
-                <img src="images/sambranib1.png" alt="Sambrani">
-                <h3>Sambrani</h3>
-                <p class="price">₹ 250</p>
-                <div class="stars">★★★★☆</div>
-                <div class="qty-selector">
-                  <button type="button" onclick="changeQty(this, -1)">-</button>
-                  <input type="number" value="1" min="1" readonly>
-                  <button type="button" onclick="changeQty(this, 1)">+</button>
-                </div>
-                <button class="add-to-cart-btn" onclick="addToCart('Sambrani (Big Box)', this)">Add to Cart</button>
-              </div>
-              <div class="product-card">
-                <img src="images/rosb4.png" alt="Rose">
-                <h3>Rose</h3>
-                <p class="price">₹ 250</p>
-                <div class="stars">★★★★☆</div>
-                <div class="qty-selector">
-                  <button type="button" onclick="changeQty(this, -1)">-</button>
-                  <input type="number" value="1" min="1" readonly>
-                  <button type="button" onclick="changeQty(this, 1)">+</button>
-                </div>
-                <button class="add-to-cart-btn" onclick="addToCart('Rose (Big Box)', this)">Add to Cart</button>
-              </div>
-              <div class="product-card">
-                <img src="images/sanb2.png" alt="Sandalwood">
-                <h3>Sandalwood</h3>
-                <p class="price">₹ 250</p>
-                <div class="stars">★★★★☆</div>
-                <div class="qty-selector">
-                  <button type="button" onclick="changeQty(this, -1)">-</button>
-                  <input type="number" value="1" min="1" readonly>
-                  <button type="button" onclick="changeQty(this, 1)">+</button>
-                </div>
-                <button class="add-to-cart-btn" onclick="addToCart('Sandalwood (Big Box)', this)">Add to Cart</button>
-              </div>
-              <div class="product-card">
-                <img src="images/kasb1.png" alt="Kasturi">
-                <h3>Kasturi</h3>
-                <p class="price">₹ 250</p>
-                <div class="stars">★★★★★</div>
-                <div class="qty-selector">
-                  <button type="button" onclick="changeQty(this, -1)">-</button>
-                  <input type="number" value="1" min="1" readonly>
-                  <button type="button" onclick="changeQty(this, 1)">+</button>
-                </div>
-                <button class="add-to-cart-btn" onclick="addToCart('Kasturi (Big Box)', this)">Add to Cart</button>
-              </div>
-            </div>
-          </div>
-          <button class="carousel-btn next-btn" onclick="slideCarousel('big-box-carousel', 1)">&#10095;</button>
-        </div>
+    <div
+      id="refundModal"
+      class="policy-modal"
+      onclick="closePolicyModalOutside(event, 'refundModal')"
+    >
+      <div class="policy-box">
+        <span class="close-policy" onclick="closePolicyModal('refundModal')"
+          >&times;</span
+        >
+        <h4>Refund Policy</h4>
+        <p>
+          Refunds/replacements are considered only for damaged or incorrect
+          products reported within 24 hours of delivery.
+        </p>
       </div>
+    </div>
 
-      <!-- SMALL BOX -->
-      <div class="category-section">
-        <h3 class="category-title">Small Box</h3>
-        <div class="carousel-container">
-          <button class="carousel-btn prev-btn" onclick="slideCarousel('small-box-carousel', -1)">&#10094;</button>
-          <div class="carousel-track-wrapper">
-            <div class="carousel-track" id="small-box-carousel">
-              <div class="product-card">
-                <img src="images/jasb3.png" alt="Jasmine">
-                <h3>Jasmine</h3>
-                <p class="price">₹ 189</p>
-                <div class="stars">★★★★☆</div>
-                <div class="qty-selector">
-                  <button type="button" onclick="changeQty(this, -1)">-</button>
-                  <input type="number" value="1" min="1" readonly>
-                  <button type="button" onclick="changeQty(this, 1)">+</button>
-                </div>
-                <button class="add-to-cart-btn" onclick="addToCart('Jasmine (Small Box)', this)">Add to Cart</button>
-              </div>
-              <div class="product-card">
-                <img src="images/kewb2.png" alt="Kewda">
-                <h3>Kewda</h3>
-                <p class="price">₹ 189</p>
-                <div class="stars">★★★★☆</div>
-                <div class="qty-selector">
-                  <button type="button" onclick="changeQty(this, -1)">-</button>
-                  <input type="number" value="1" min="1" readonly>
-                  <button type="button" onclick="changeQty(this, 1)">+</button>
-                </div>
-                <button class="add-to-cart-btn" onclick="addToCart('Kewda (Small Box)', this)">Add to Cart</button>
-              </div>
-              <div class="product-card">
-                <img src="images/lavb4.png" alt="Lavender">
-                <h3>Lavender</h3>
-                <p class="price">₹ 189</p>
-                <div class="stars">★★★★☆</div>
-                <div class="qty-selector">
-                  <button type="button" onclick="changeQty(this, -1)">-</button>
-                  <input type="number" value="1" min="1" readonly>
-                  <button type="button" onclick="changeQty(this, 1)">+</button>
-                </div>
-                <button class="add-to-cart-btn" onclick="addToCart('Lavender (Small Box)', this)">Add to Cart</button>
-              </div>
-              <div class="product-card">
-                <img src="images/rosb4.png" alt="Rose">
-                <h3>Rose</h3>
-                <p class="price">₹ 189</p>
-                <div class="stars">★★★★☆</div>
-                <div class="qty-selector">
-                  <button type="button" onclick="changeQty(this, -1)">-</button>
-                  <input type="number" value="1" min="1" readonly>
-                  <button type="button" onclick="changeQty(this, 1)">+</button>
-                </div>
-                <button class="add-to-cart-btn" onclick="addToCart('Rose (Small Box)', this)">Add to Cart</button>
-              </div>
-              <div class="product-card">
-                <img src="images/sanb2.png" alt="Sandalwood">
-                <h3>Sandalwood</h3>
-                <p class="price">₹ 189</p>
-                <div class="stars">★★★★☆</div>
-                <div class="qty-selector">
-                  <button type="button" onclick="changeQty(this, -1)">-</button>
-                  <input type="number" value="1" min="1" readonly>
-                  <button type="button" onclick="changeQty(this, 1)">+</button>
-                </div>
-                <button class="add-to-cart-btn" onclick="addToCart('Sandalwood (Small Box)', this)">Add to Cart</button>
-              </div>
-            </div>
-          </div>
-          <button class="carousel-btn next-btn" onclick="slideCarousel('small-box-carousel', 1)">&#10095;</button>
-        </div>
+    <div
+      id="contactModal"
+      class="policy-modal"
+      onclick="closePolicyModalOutside(event, 'contactModal')"
+    >
+      <div class="policy-box">
+        <span class="close-policy" onclick="closePolicyModal('contactModal')"
+          >&times;</span
+        >
+        <h4>Contact Information</h4>
+        <p>Space Design Studioz, India<br />Phone: +91 7019268918</p>
       </div>
-
-      <!-- DHOOP CONES -->
-      <div class="category-section">
-        <h3 class="category-title">Dhoop Cones</h3>
-        <div class="carousel-container">
-          <button class="carousel-btn prev-btn" onclick="slideCarousel('dhoop-carousel', -1)">&#10094;</button>
-          <div class="carousel-track-wrapper">
-            <div class="carousel-track" id="dhoop-carousel">
-              <div class="product-card">
-                <img src="images/sandalwood 3.jpeg" alt="Sandalwood">
-                <h3>Sandalwood</h3>
-                <p class="price">₹ 189</p>
-                <div class="stars">★★★★☆</div>
-                <div class="qty-selector">
-                  <button type="button" onclick="changeQty(this, -1)">-</button>
-                  <input type="number" value="1" min="1" readonly>
-                  <button type="button" onclick="changeQty(this, 1)">+</button>
-                </div>
-                <button class="add-to-cart-btn" onclick="addToCart('Sandalwood (Dhoop)', this)">Add to Cart</button>
-              </div>
-              <div class="product-card">
-                <img src="images/kewda2.png" alt="Kewda">
-                <h3>Kewda</h3>
-                <p class="price">₹ 189</p>
-                <div class="stars">★★★★☆</div>
-                <div class="qty-selector">
-                  <button type="button" onclick="changeQty(this, -1)">-</button>
-                  <input type="number" value="1" min="1" readonly>
-                  <button type="button" onclick="changeQty(this, 1)">+</button>
-                </div>
-                <button class="add-to-cart-btn" onclick="addToCart('Kewda (Dhoop)', this)">Add to Cart</button>
-              </div>
-              <div class="product-card">
-                <img src="images/rose2.png" alt="Rose">
-                <h3>Rose</h3>
-                <p class="price">₹ 189</p>
-                <div class="stars">★★★★★</div>
-                <div class="qty-selector">
-                  <button type="button" onclick="changeQty(this, -1)">-</button>
-                  <input type="number" value="1" min="1" readonly>
-                  <button type="button" onclick="changeQty(this, 1)">+</button>
-                </div>
-                <button class="add-to-cart-btn" onclick="addToCart('Rose (Dhoop)', this)">Add to Cart</button>
-              </div>
-              <div class="product-card">
-                <img src="images/lavender2.png" alt="Lavender">
-                <h3>Lavender</h3>
-                <p class="price">₹ 189</p>
-                <div class="stars">★★★★★</div>
-                <div class="qty-selector">
-                  <button type="button" onclick="changeQty(this, -1)">-</button>
-                  <input type="number" value="1" min="1" readonly>
-                  <button type="button" onclick="changeQty(this, 1)">+</button>
-                </div>
-                <button class="add-to-cart-btn" onclick="addToCart('Lavender (Dhoop)', this)">Add to Cart</button>
-              </div>
-              <div class="product-card">
-                <img src="images/sindhu4.png" alt="Sindhu">
-                <h3>Sindhu</h3>
-                <p class="price">₹ 189</p>
-                <div class="stars">★★★★★</div>
-                <div class="qty-selector">
-                  <button type="button" onclick="changeQty(this, -1)">-</button>
-                  <input type="number" value="1" min="1" readonly>
-                  <button type="button" onclick="changeQty(this, 1)">+</button>
-                </div>
-                <button class="add-to-cart-btn" onclick="addToCart('Sindhu (Dhoop)', this)">Add to Cart</button>
-              </div>
-            </div>
-          </div>
-          <button class="carousel-btn next-btn" onclick="slideCarousel('dhoop-carousel', 1)">&#10095;</button>
-        </div>
-      </div>
-
     </div>
-  </section>
 
-  <!-- ORDER -->
-  <section class="section" id="order">
-    <div class="container center">
-
-      <h2>Checkout / Order Now</h2>
-      <div class="line center-line"></div>
-
-      <div class="checkout-wrapper">
-        <!-- Cart Summary -->
-        <div class="cart-summary">
-          <h3>Your Cart</h3>
-          <ul id="cartItemsList">
-            <li>Cart is empty</li>
-          </ul>
-          <div id="cartTotalDisplay" style="font-weight: bold; margin-top: 10px; display: none;">Total: ₹0</div>
-        </div>
-
-        <!-- Form -->
-        <form id="orderForm" class="styled-form">
-          <input type="text" id="name" placeholder="Full Name" required>
-          <input type="text" id="phone" placeholder="Phone Number" required>
-
-          <h4 class="address-title">Delivery Address</h4>
-          <input type="text" id="houseNo" placeholder="House No / Flat No" required>
-          <input type="text" id="street1" placeholder="Street 1" required>
-          <input type="text" id="street2" placeholder="Street 2 (Optional)">
-          <input type="text" id="landmark" placeholder="Landmark" required>
-          <div class="form-row">
-            <input type="text" id="city" placeholder="City" required>
-            <input type="text" id="state" placeholder="State" required>
-          </div>
-          <input type="text" id="pincode" placeholder="Pincode" required>
-
-          <button type="submit" class="submit-btn" id="submitOrderBtn" disabled>Proceed to Pay</button>
-        </form>
-      </div>
-
-
-    </div>
-  </section>
-  <!-- SUCCESS POPUP -->
-  <div id="successPopup" class="popup">
-    <div class="popup-box">
-      <h3>Order Placed Successfully</h3>
-      <p>
-        Your order has been successfully placed!
-        For faster service and verification, you will now be redirected to WhatsApp
-        to confirm your order and location.
-      </p>
-      <button onclick="goToWhatsApp()">Finish</button>
-    </div>
-  </div>
-
-  <!-- FOOTER -->
-  <footer class="site-footer">
-    <div class="footer-links">
-      <span onclick="openPolicyModal('privacyModal')">Privacy Policy</span>
-      <span onclick="openPolicyModal('termsModal')">Terms &amp; Conditions</span>
-      <span onclick="openPolicyModal('refundModal')">Refund Policy</span>
-      <span onclick="openPolicyModal('contactModal')">Contact Information</span>
-    </div>
-  </footer>
-
-  <!-- POLICY MODALS -->
-  <div id="privacyModal" class="policy-modal" onclick="closePolicyModalOutside(event, 'privacyModal')">
-    <div class="policy-box">
-      <span class="close-policy" onclick="closePolicyModal('privacyModal')">&times;</span>
-      <h4>Privacy Policy</h4>
-      <p>We respect customer privacy and securely process order information only for order fulfillment and support.</p>
-    </div>
-  </div>
-
-  <div id="termsModal" class="policy-modal" onclick="closePolicyModalOutside(event, 'termsModal')">
-    <div class="policy-box">
-      <span class="close-policy" onclick="closePolicyModal('termsModal')">&times;</span>
-      <h4>Terms &amp; Conditions</h4>
-      <p>Orders are processed after successful payment confirmation. Product availability and delivery timelines may vary.</p>
-    </div>
-  </div>
-
-  <div id="refundModal" class="policy-modal" onclick="closePolicyModalOutside(event, 'refundModal')">
-    <div class="policy-box">
-      <span class="close-policy" onclick="closePolicyModal('refundModal')">&times;</span>
-      <h4>Refund Policy</h4>
-      <p>Refunds/replacements are considered only for damaged or incorrect products reported within 24 hours of delivery.</p>
-    </div>
-  </div>
-
-  <div id="contactModal" class="policy-modal" onclick="closePolicyModalOutside(event, 'contactModal')">
-    <div class="policy-box">
-      <span class="close-policy" onclick="closePolicyModal('contactModal')">&times;</span>
-      <h4>Contact Information</h4>
-      <p>Space Design Studioz, India<br>Phone: +91 7019268918</p>
-    </div>
-  </div>
-
-  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-  <script src="script.js"></script>
-
-</body>
-
+    <script src="catalog.js"></script>
+    <script async src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <script src="script.js"></script>
+  </body>
 </html>

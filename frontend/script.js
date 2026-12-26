@@ -1,210 +1,369 @@
-// ===== GLOBAL VARIABLES =====
-// If running on Netlify or GitHub Pages, point this to your backend Railway URL.
-// IMPORTANT: Update this URL to match your EXACT Railway deployment URL!
-let BASE_URL = "https://arabackend-s633.onrender.com";
-
+const BASE_URL = ["localhost", "127.0.0.1"].includes(location.hostname)
+  ? "http://localhost:3000"
+  : "https://arabackend-s633.onrender.com";
+const money = (value) => "₹" + value.toLocaleString("en-IN");
+const get = (id) => document.getElementById(id);
+let products = initialProducts;
+// Restore items added via the API even before the next catalog response arrives.
+try {
+  const cached = JSON.parse(localStorage.getItem("ara-products"));
+  if (
+    Array.isArray(cached) &&
+    cached.every(
+      (p) =>
+        typeof p?.name === "string" &&
+        typeof p.image === "string" &&
+        Number.isSafeInteger(p.price),
+    )
+  )
+    products = cached;
+} catch {}
+let cart = [];
 let whatsappURL = "";
-let cart = []; // Store cart items
+let processing = false;
+let viewingOrder = false;
 
-// ===== MOBILE MENU LOGIC =====
-function toggleMenu() {
-  const menu = document.getElementById("nav-menu");
-  const hamburger = document.getElementById("hamburger");
-  // Only toggle if we are on mobile (hamburger is visible)
-  if (window.getComputedStyle(hamburger).display !== 'none') {
-    menu.classList.toggle("active");
-    hamburger.classList.toggle("active");
-  }
+function quantity(name) {
+  return cart.find((line) => line.name === name)?.qty || 0;
 }
 
-// ===== CAROUSEL LOGIC =====
-function slideCarousel(carouselId, direction) {
-  const track = document.getElementById(carouselId);
-  const wrapper = track.parentElement;
-  
-  let scrollAmount;
-  if (window.innerWidth <= 768) {
-    const card = track.querySelector('.product-card');
-    const gap = parseInt(window.getComputedStyle(track).gap) || 0;
-    scrollAmount = card.offsetWidth + gap;
-  } else {
-    scrollAmount = wrapper.clientWidth * 0.8;
-  }
-  
-  wrapper.scrollBy({ left: direction * scrollAmount, behavior: 'smooth' });
-}
-
-// ===== QTY & CART LOGIC =====
-function changeQty(btn, amount) {
-  const input = btn.parentElement.querySelector('input');
-  let currentVal = parseInt(input.value) || 1;
-  let newVal = currentVal + amount;
-  if (newVal < 1) newVal = 1;
-  input.value = newVal;
-}
-
-function addToCart(productName, btn) {
-  const input = btn.parentElement.querySelector('.qty-selector input');
-  const qty = parseInt(input.value) || 1;
-  const priceText = btn.parentElement.querySelector('.price').innerText;
-  const price = parseInt(priceText.replace(/\D/g, ''));
-
-  const existingItem = cart.find(item => item.name === productName);
-  if (existingItem) {
-    existingItem.qty += qty;
-  } else {
-    cart.push({ name: productName, qty: qty, price: price });
-  }
+function change(product, delta) {
+  if (processing) return;
+  const qty = quantity(product.name) + delta;
+  if (!Number.isSafeInteger(qty * product.price * 100)) return;
+  const line = cart.find((item) => item.name === product.name);
+  if (!qty) cart = cart.filter((item) => item !== line);
+  else if (line) line.qty = qty;
+  else cart.push({ name: product.name, price: product.price, qty });
   updateCartDisplay();
-
-  // reset input
-  input.value = 1;
-  alert(qty + " x " + productName + " added to cart!");
+  get("announcement").textContent =
+    product.name +
+    (qty ? ", quantity " + qty : " removed") +
+    ". " +
+    get("dock").querySelector("strong").textContent;
 }
 
-function removeFromCart(index) {
-  cart.splice(index, 1);
-  updateCartDisplay();
+function controls(container, product) {
+  const qty = quantity(product.name);
+  const focused = container.contains(document.activeElement)
+    ? document.activeElement.dataset.action
+    : null;
+  container.replaceChildren();
+  function button(label, action, delta) {
+    const btn = document.createElement("button");
+    btn.textContent = label;
+    btn.dataset.action = action;
+    btn.setAttribute("aria-label", action + " " + product.name);
+    btn.onclick = () => change(product, delta);
+    container.append(btn);
+    return btn;
+  }
+  if (qty) {
+    button("−", qty === 1 ? "Remove" : "Decrease", -1);
+    container.append(String(qty));
+    button("+", "Increase", 1);
+  } else button("Add to cart", "Add", 1);
+  if (focused)
+    (
+      container.querySelector('[data-action="' + focused + '"]') ||
+      (focused === "Add" ? container.lastChild : container.firstChild)
+    ).focus({ preventScroll: true });
 }
+
+function initShelf(section) {
+  section.append(get("shelf-controls").content.cloneNode(true));
+  const list = section.querySelector("ul");
+  const pages = section.querySelector(".pages");
+  const [prev, next] = pages.querySelectorAll("button");
+  const filters = section.querySelectorAll("[data-category]");
+  function updatePages() {
+    const step = list.children[1]?.offsetLeft - list.children[0]?.offsetLeft;
+    pages.hidden = list.scrollWidth <= list.clientWidth + 1;
+    if (pages.hidden) return;
+    const first = Math.round(list.scrollLeft / step);
+    const visible = Math.round(list.clientWidth / step);
+    prev.disabled = list.scrollLeft <= 1;
+    next.disabled = list.scrollLeft + list.clientWidth >= list.scrollWidth - 1;
+    pages.querySelector("span").textContent =
+      first +
+      1 +
+      "–" +
+      Math.min(first + visible, list.children.length) +
+      " of " +
+      list.children.length;
+    const move = (direction) =>
+      list.scrollBy({
+        left: direction * step * visible,
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+      });
+    prev.onclick = () => move(-1);
+    next.onclick = () => move(1);
+  }
+  list.onscroll = updatePages;
+  new ResizeObserver(updatePages).observe(list);
+  function render(selected) {
+    filters.forEach((btn) =>
+      btn.setAttribute("aria-pressed", String(btn === selected)),
+    );
+    list.setAttribute("aria-label", selected.textContent);
+    list.replaceChildren();
+    for (const product of products.filter(
+      (p) => p.category === selected.dataset.category,
+    )) {
+      const card = get("card").content.firstElementChild.cloneNode(true);
+      card.querySelector("img").src = "images/" + product.image;
+      card.querySelector("h3").textContent = product.name.replace(
+        / \((Big Box|Small Box|Dhoop)\)$/,
+        "",
+      );
+      card.querySelector("strong").textContent = money(product.price);
+      card.dataset.name = product.name;
+      controls(card.querySelector(".actions"), product);
+      list.append(card);
+    }
+    list.parentElement.querySelector(".empty").hidden = !!list.children.length;
+    list.scrollLeft = 0;
+    updatePages();
+    get("announcement").textContent =
+      selected.textContent + ", " + list.children.length + " products";
+  }
+  filters.forEach((btn) => (btn.onclick = () => render(btn)));
+  const refresh = () => render(section.querySelector('[aria-pressed="true"]'));
+  refresh();
+  return refresh;
+}
+
+function showDock() {
+  get("dock").hidden = !cart.length || viewingOrder;
+  document.body.classList.toggle("has-cart", !!cart.length);
+}
+new IntersectionObserver(
+  ([entry]) => {
+    viewingOrder = entry.isIntersecting;
+    showDock();
+  },
+  { rootMargin: "0px 0px -160px 0px" },
+).observe(get("order"));
 
 function updateCartDisplay() {
-  const cartList = document.getElementById("cartItemsList");
-  const submitBtn = document.getElementById("submitOrderBtn");
-  const totalDisplay = document.getElementById("cartTotalDisplay");
-
-  cartList.innerHTML = "";
-
-  if (cart.length === 0) {
-    cartList.innerHTML = "<li>Cart is empty</li>";
-    submitBtn.disabled = true;
-    if (totalDisplay) totalDisplay.style.display = "none";
-    return;
-  }
-
-  submitBtn.disabled = false;
-  let totalAmount = 0;
-
-  cart.forEach((item, index) => {
-    totalAmount += item.price * item.qty;
-    const li = document.createElement("li");
-    li.innerHTML = `
-      <span>${item.name} x ${item.qty} (₹${item.price * item.qty})</span>
-      <span class="remove-btn" onclick="removeFromCart(${index})">Remove</span>
-    `;
-    cartList.appendChild(li);
+  const count = cart.reduce((sum, item) => sum + item.qty, 0);
+  const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+  get("count").textContent = count;
+  get("dock").querySelector("strong").textContent =
+    count + (count === 1 ? " item" : " items") + " · " + money(total);
+  showDock();
+  get("submitOrderBtn").disabled = processing || !count;
+  get("cartTotalDisplay").style.display = count ? "block" : "none";
+  get("cartTotalDisplay").textContent = "Subtotal  " + money(total);
+  document.querySelectorAll(".rows li").forEach((card) => {
+    controls(
+      card.querySelector(".actions"),
+      products.find((p) => p.name === card.dataset.name),
+    );
   });
-
-  if (totalDisplay) {
-    totalDisplay.innerText = "Total: ₹" + totalAmount;
-    totalDisplay.style.display = "block";
+  const list = get("cartItemsList");
+  const focused = list.contains(document.activeElement);
+  const index = [...list.children].indexOf(
+    document.activeElement.closest("li"),
+  );
+  const action = document.activeElement.dataset.action;
+  list.replaceChildren();
+  if (!count) {
+    const empty = document.createElement("li");
+    empty.innerHTML =
+      'Your cart is empty. <a href="#shop">Explore collection →</a>';
+    list.append(empty);
   }
+  for (const line of cart) {
+    const product = products.find((p) => p.name === line.name);
+    const li = document.createElement("li");
+    li.innerHTML =
+      '<img alt=""><div><b></b><p></p></div><div class="actions"></div><button class="remove">×</button>';
+    li.querySelector("img").src = "images/" + product.image;
+    li.querySelector("b").textContent = line.name;
+    li.querySelector("p").textContent = money(line.price * line.qty);
+    controls(li.querySelector(".actions"), product);
+    const remove = li.querySelector(".remove");
+    remove.setAttribute("aria-label", "Remove all " + line.name);
+    remove.onclick = () => change(product, -line.qty);
+    list.append(li);
+  }
+  if (focused) {
+    const row = list.children[Math.min(index, list.children.length - 1)];
+    (
+      row.querySelector('[data-action="' + action + '"]') ||
+      row.querySelector("button,a")
+    ).focus({ preventScroll: true });
+  }
+  try {
+    localStorage.setItem("ara-cart", JSON.stringify(cart));
+  } catch {}
+}
+
+const refreshShelves = [...document.querySelectorAll(".shelf")].map(initShelf);
+try {
+  const saved = JSON.parse(localStorage.getItem("ara-cart"));
+  if (Array.isArray(saved))
+    cart = products.flatMap(({ name, price }) => {
+      const qty = saved.find((item) => item?.name === name)?.qty;
+      return Number.isSafeInteger(qty) && qty > 0 ? [{ name, price, qty }] : [];
+    });
+} catch {}
+updateCartDisplay();
+
+fetch(BASE_URL + "/api/products")
+  .then(async (response) => {
+    if (!response.ok) throw new Error("Catalog unavailable");
+    const latest = await response.json();
+    if (
+      processing ||
+      !Array.isArray(latest) ||
+      JSON.stringify(latest) === JSON.stringify(products)
+    )
+      return;
+    products = latest;
+    try {
+      localStorage.setItem("ara-products", JSON.stringify(products));
+    } catch {}
+    cart = cart.flatMap((line) => {
+      const current = products.find((p) => p.name === line.name);
+      return current ? [{ ...line, price: current.price }] : [];
+    });
+    refreshShelves.forEach((refresh) => refresh());
+    updateCartDisplay();
+  })
+  .catch((error) => console.warn("Using bundled catalog", error));
+
+function finishCheckout() {
+  processing = false;
+  get("submitOrderBtn").innerText = "Proceed to Pay";
+  get("submitOrderBtn").disabled = !cart.length;
 }
 
 // ===== ORDER FORM SUBMIT & RAZORPAY =====
-document.getElementById("orderForm").addEventListener("submit", async function (e) {
-  e.preventDefault();
+document
+  .getElementById("orderForm")
+  .addEventListener("submit", async function (e) {
+    e.preventDefault();
 
-  if (cart.length === 0) {
-    alert("Please add items to your cart first.");
-    return;
-  }
+    if (cart.length === 0) {
+      alert("Please add items to your cart first.");
+      return;
+    }
 
-  const submitBtn = document.getElementById("submitOrderBtn");
-  submitBtn.disabled = true;
-  submitBtn.innerText = "Processing...";
+    const submitBtn = document.getElementById("submitOrderBtn");
+    if (processing) return;
+    processing = true;
+    submitBtn.disabled = true;
+    submitBtn.innerText = "Processing...";
 
-  // GET VALUES
-  let name = document.getElementById("name").value;
-  let phone = document.getElementById("phone").value;
+    // GET VALUES
+    let name = document.getElementById("name").value;
+    let phone = document.getElementById("phone").value;
 
-  let houseNo = document.getElementById("houseNo").value;
-  let street1 = document.getElementById("street1").value;
-  let street2 = document.getElementById("street2").value;
-  let landmark = document.getElementById("landmark").value;
-  let city = document.getElementById("city").value;
-  let state = document.getElementById("state").value;
-  let pincode = document.getElementById("pincode").value;
+    let houseNo = document.getElementById("houseNo").value;
+    let street1 = document.getElementById("street1").value;
+    let street2 = document.getElementById("street2").value;
+    let landmark = document.getElementById("landmark").value;
+    let city = document.getElementById("city").value;
+    let state = document.getElementById("state").value;
+    let pincode = document.getElementById("pincode").value;
 
-  let fullAddress = `${houseNo}, ${street1}, ${street2 ? street2 + ', ' : ''}Landmark: ${landmark}, ${city}, ${state} - ${pincode}`;
+    let fullAddress = `${houseNo}, ${street1}, ${street2 ? street2 + ", " : ""}Landmark: ${landmark}, ${city}, ${state} - ${pincode}`;
 
-  try {
-    // 1. Create Order on Backend
-    const response = await fetch(`${BASE_URL}/api/create-order`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ cart: cart })
-    });
+    try {
+      // 1. Create Order on Backend
+      const response = await fetch(`${BASE_URL}/api/create-order`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cart: cart }),
+      });
 
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "Failed to create order");
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Failed to create order");
 
-    // 2. Open Razorpay Modal
-    var options = {
-      "key": data.keyId,
-      "amount": data.amount,
-      "currency": data.currency,
-      "name": "ARA by Space Design Studioz",
-      "description": "Purchase of Fragrances",
-      "image": "images/top1.png",
-      "order_id": data.orderId,
-      "handler": async function (rzp_response) {
-        // 3. Verify Payment on Backend
-        try {
-          const verifyRes = await fetch(`${BASE_URL}/api/verify-payment`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              razorpay_order_id: rzp_response.razorpay_order_id,
-              razorpay_payment_id: rzp_response.razorpay_payment_id,
-              razorpay_signature: rzp_response.razorpay_signature,
-              customer: { name, phone, address: fullAddress },
-              cart: cart,
-              amount: data.amount
-            })
-          });
-
-          const verifyData = await verifyRes.json();
-          if (verifyRes.ok) {
-            // Success!
-            processOrderAfterPayment(name, phone, fullAddress, rzp_response.razorpay_payment_id);
-          } else {
-            alert("Payment verification failed: " + verifyData.error);
-          }
-        } catch (err) {
-          alert("Error verifying payment.");
-          console.error(err);
-        }
-      },
-      "prefill": {
-        "name": name,
-        "contact": phone
-      },
-      "theme": {
-        "color": "#c47a2c"
+      if (
+        data.amount !==
+        cart.reduce((sum, item) => sum + item.price * item.qty * 100, 0)
+      ) {
+        throw new Error("Prices changed. Please reload and review your cart.");
       }
-    };
+      // 2. Open Razorpay Modal
+      var options = {
+        key: data.keyId,
+        amount: data.amount,
+        currency: data.currency,
+        name: "ARA by Space Design Studioz",
+        description: "ARA collection",
+        image: "images/top1.png",
+        order_id: data.orderId,
+        modal: { ondismiss: finishCheckout },
+        handler: async function (rzp_response) {
+          // 3. Verify Payment on Backend
+          try {
+            const verifyRes = await fetch(`${BASE_URL}/api/verify-payment`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                razorpay_order_id: rzp_response.razorpay_order_id,
+                razorpay_payment_id: rzp_response.razorpay_payment_id,
+                razorpay_signature: rzp_response.razorpay_signature,
+                customer: { name, phone, address: fullAddress },
+                cart: cart,
+                amount: data.amount,
+              }),
+            });
 
-    var rzp1 = new Razorpay(options);
-    rzp1.on('payment.failed', function (response) {
-      alert("Payment Failed: " + response.error.description);
-    });
-    rzp1.open();
+            const verifyData = await verifyRes.json();
+            if (verifyRes.ok) {
+              // Success!
+              processOrderAfterPayment(
+                name,
+                phone,
+                fullAddress,
+                rzp_response.razorpay_payment_id,
+              );
+            } else {
+              alert("Payment verification failed: " + verifyData.error);
+            }
+          } catch (err) {
+            alert("Error verifying payment.");
+            console.error(err);
+          } finally {
+            finishCheckout();
+          }
+        },
+        prefill: {
+          name: name,
+          contact: phone,
+        },
+        theme: {
+          color: "#c47a2c",
+        },
+      };
 
-  } catch (error) {
-    alert("Error: " + error.message);
-  } finally {
-    submitBtn.disabled = false;
-    submitBtn.innerText = "Proceed to Pay";
-  }
-});
+      var rzp1 = new Razorpay(options);
+      rzp1.on("payment.failed", function (response) {
+        alert("Payment Failed: " + response.error.description);
+      });
+      rzp1.open();
+    } catch (error) {
+      alert("Error: " + error.message);
+      finishCheckout();
+    }
+  });
 
 function processOrderAfterPayment(name, phone, fullAddress, paymentId) {
   // ===== WHATSAPP MESSAGE =====
   let totalAmount = 0;
-  let cartItemsText = cart.map(item => {
-    totalAmount += item.price * item.qty;
-    return `- ${item.name} x ${item.qty} (₹${item.price * item.qty})`;
-  }).join("\n");
+  let cartItemsText = cart
+    .map((item) => {
+      totalAmount += item.price * item.qty;
+      return `- ${item.name} x ${item.qty} (₹${item.price * item.qty})`;
+    })
+    .join("\n");
 
   let message = `🛒 *New Order - ARA*\n\n*Payment Success! ID:* ${paymentId}\n\n*Customer Details:*\nName: ${name}\nPhone: ${phone}\nAddress: ${fullAddress}\n\n*Order Items:*\n${cartItemsText}\n\n*Total Amount:* ₹${totalAmount}`;
 
@@ -228,10 +387,10 @@ function goToWhatsApp() {
 
 // ===== POLICY MODALS =====
 function openPolicyModal(modalId) {
-  document.getElementById(modalId).style.display = 'flex';
+  document.getElementById(modalId).style.display = "flex";
 }
 function closePolicyModal(modalId) {
-  document.getElementById(modalId).style.display = 'none';
+  document.getElementById(modalId).style.display = "none";
 }
 function closePolicyModalOutside(event, modalId) {
   if (event.target.id === modalId) {
