@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 88" fill="none" stroke="#b48139" stroke-width="1.2" opacity=".28">
+<g id="petal"><path d="M70 84Q30 58 70 5Q110 58 70 84Z"/><path d="M70 84Q46 58 70 25Q94 58 70 84Z"/></g>
+<path id="side" d="M70 84Q22 86 37 15Q55 20 60 31M70 84Q25 87 11 39Q43 35 57 61M70 84Q30 92 1 66Q32 52 57 75"/>
+<use href="#side" transform="translate(140 0) scale(-1 1)"/></svg>

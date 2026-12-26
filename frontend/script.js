@@ -80,7 +80,16 @@ function initShelf(section) {
   const list = section.querySelector("ul");
   const pages = section.querySelector(".pages");
   const [prev, next] = pages.querySelectorAll("button");
-  const filters = section.querySelectorAll("[data-category]");
+  const explore = section.querySelector(".explore");
+  list.id = explore.getAttribute("aria-controls");
+  const isFragrance = section.id === "fragrance";
+  const scents = {
+    big: "Incense sticks · Big box",
+    small: "Incense sticks · Small box",
+    cones: "Incense cones",
+  };
+  let category = section.dataset.view;
+  let expanded = false;
   function updatePages() {
     const step = list.children[1]?.offsetLeft - list.children[0]?.offsetLeft;
     pages.hidden = list.scrollWidth <= list.clientWidth + 1;
@@ -108,22 +117,35 @@ function initShelf(section) {
   }
   list.onscroll = updatePages;
   new ResizeObserver(updatePages).observe(list);
-  function render(selected) {
-    filters.forEach((btn) =>
-      btn.setAttribute("aria-pressed", String(btn === selected)),
-    );
-    list.dataset.categoryView = selected.dataset.category;
-    list.setAttribute("aria-label", selected.textContent.trim());
+  function render() {
+    section.classList.toggle("expanded", expanded);
+    explore.setAttribute("aria-expanded", String(expanded));
+    explore.textContent = expanded ? "Show Less" : "Explore All";
+    list.dataset.categoryView = category;
+    const title = scents[category] || section.querySelector("h2").textContent;
+    list.setAttribute("aria-label", title);
     list.replaceChildren();
-    for (const product of products.filter(
-      (p) => p.category === selected.dataset.category,
-    )) {
+    let items = products.filter((p) => p.category === category);
+    if (isFragrance && category === "all") {
+      items = Object.keys(scents).flatMap((key) => {
+        const group = products.filter((p) => p.category === key);
+        return expanded ? group : group.slice(0, 1);
+      });
+    }
+    for (const product of items) {
       const card = get("card").content.firstElementChild.cloneNode(true);
       card.querySelector("img").src = "images/" + product.image;
-      card.querySelector("h3").textContent = product.name.replace(
-        / \((Big Box|Small Box|Dhoop)\)$/,
-        "",
-      );
+      const heading = card.querySelector("h3");
+      if (isFragrance && category === "all" && !expanded) {
+        const link = document.createElement("button");
+        link.textContent = scents[product.category];
+        link.onclick = () => select(product.category);
+        heading.append(link);
+        heading.append(
+          document.createElement("br"),
+          product.name.split(" (")[0],
+        );
+      } else heading.textContent = product.name;
       card.querySelector("strong").textContent = money(product.price);
       card.dataset.name = product.name;
       controls(card.querySelector(".actions"), product);
@@ -133,23 +155,28 @@ function initShelf(section) {
     list.scrollLeft = 0;
     updatePages();
     get("announcement").textContent =
-      selected.textContent + ", " + list.children.length + " products";
+      title + ", " + list.children.length + " products";
   }
-  filters.forEach((btn) => (btn.onclick = () => render(btn)));
-  const refresh = () => render(section.querySelector('[aria-pressed="true"]'));
-  refresh();
-  return refresh;
-}
-
-for (const shortcut of document.querySelectorAll(".shortcuts button")) {
-  shortcut.onclick = () => {
-    const filter = document.querySelector(
-      '[data-category="' + shortcut.dataset.target + '"]',
-    );
-    filter.click();
-    filter.focus({ preventScroll: true });
-    filter.closest(".shelf").scrollIntoView({ block: "start" });
+  function select(key) {
+    category = key;
+    expanded = false;
+    render();
+    list.focus({ preventScroll: true });
+    section.scrollIntoView({ block: "start" });
+  }
+  explore.onclick = () => {
+    expanded = !expanded;
+    category = section.dataset.view;
+    render();
+    section.scrollIntoView({ block: "start" });
   };
+  for (const shortcut of document.querySelectorAll(".shortcuts button")) {
+    const key = shortcut.dataset.target;
+    if (key === category || (isFragrance && scents[key]))
+      shortcut.onclick = () => select(key);
+  }
+  render();
+  return render;
 }
 
 function showDock() {

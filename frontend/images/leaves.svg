@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 95">
+<defs><filter id="blur" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3.1"/></filter>
+<linearGradient id="leaf"><stop stop-color="#42360c"/><stop offset="1" stop-color="#a49a35"/></linearGradient></defs>
+<g filter="url(#blur)" fill="url(#leaf)">
+<path d="M-8 96Q3 40 53 31Q13 56 9 97ZM6 74Q7 41 0 17Q23 37 6 74M6 70Q24 52 70 70Q27 50 6 70M24 51Q48 33 81 53Q39 47 24 51"/>
+<path d="M0 77Q36 52 61 91Q26 86 0 77M11 54Q23 8 43 31Q37 43 11 54M6 81Q16 34 82 48Q55 28 6 81M0 82Q-10 40 8 35Q22 60 0 82"/>
+</g></svg>
