@@ -23,13 +23,34 @@ let whatsappURL = "";
 let processing = false;
 // The previous API only supports the original fragrance products.
 let catalogReady = false;
-function pendingSculpture(product) {
-  return !catalogReady && ["coins", "idols"].includes(product?.category);
+function payableItems() {
+  if (catalogReady) return cart;
+  return cart.filter((line) => {
+    const product = products.find((p) => p.name === line.name);
+    return ["big", "small", "cones"].includes(product?.category);
+  });
 }
-function cartPending() {
-  return cart.some((line) =>
-    pendingSculpture(products.find((p) => p.name === line.name)),
-  );
+
+function updateCheckout() {
+  const payable = payableItems();
+  const limited = payable.length !== cart.length;
+  const notice = get("paymentNotice");
+  const button = get("submitOrderBtn");
+  notice.hidden = !limited;
+  notice.textContent = limited
+    ? "Online payment for coins and idols is currently unavailable. These items will stay in your cart."
+    : "";
+  get("orderForm").hidden = limited && !payable.length;
+  button.disabled = processing || !payable.length;
+  if (!processing) {
+    const amount = payable.reduce(
+      (sum, item) => sum + item.price * item.qty,
+      0,
+    );
+    button.textContent = limited
+      ? "Pay " + money(amount) + " for fragrances only"
+      : "Proceed to Pay";
+  }
 }
 
 function quantity(name) {
@@ -70,11 +91,7 @@ function controls(container, product) {
   if (qty) {
     button("−", qty === 1 ? "Remove" : "Decrease", -1);
     container.append(String(qty));
-    button("+", "Increase", 1).disabled = pendingSculpture(product);
-  } else if (pendingSculpture(product)) {
-    container.textContent = "Pending";
-    container.title = "Waiting for the sculpture catalog";
-    return;
+    button("+", "Increase", 1);
   } else {
     const add = button("Add to cart", "Add", 1);
     add.title = "Add to cart";
@@ -224,11 +241,7 @@ function updateCartDisplay() {
   get("dock").querySelector("strong").textContent =
     count + (count === 1 ? " item" : " items") + " · " + money(total);
   showDock();
-  get("submitOrderBtn").disabled = processing || !count || cartPending();
-  if (!processing)
-    get("submitOrderBtn").textContent = cartPending()
-      ? "Waiting for sculpture catalog"
-      : "Proceed to Pay";
+  updateCheckout();
   get("cartTotalDisplay").style.display = count ? "block" : "none";
   get("cartTotalDisplay").textContent = "Subtotal  " + money(total);
   document.querySelectorAll(".rows li").forEach((card) => {
@@ -315,9 +328,6 @@ function loadCatalog() {
     })
     .catch((error) => {
       console.warn("Using bundled catalog", error);
-      document.querySelectorAll("#sculptures .actions").forEach((action) => {
-        if (!action.children.length) action.textContent = "Soon";
-      });
       setTimeout(loadCatalog, 60000);
     });
 }
@@ -325,8 +335,7 @@ loadCatalog();
 
 function finishCheckout() {
   processing = false;
-  get("submitOrderBtn").innerText = "Proceed to Pay";
-  get("submitOrderBtn").disabled = !cart.length || cartPending();
+  updateCheckout();
 }
 
 // ===== ORDER FORM SUBMIT & RAZORPAY =====
@@ -341,7 +350,9 @@ document
     }
 
     const submitBtn = document.getElementById("submitOrderBtn");
-    if (processing || cartPending()) return;
+    // Keep the same order lines through pricing, verification and confirmation.
+    const orderItems = payableItems().map((item) => ({ ...item }));
+    if (processing || !orderItems.length) return;
     processing = true;
     submitBtn.disabled = true;
     submitBtn.innerText = "Processing...";
@@ -365,7 +376,7 @@ document
       const response = await fetch(`${BASE_URL}/api/create-order`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ cart: cart }),
+        body: JSON.stringify({ cart: orderItems }),
       });
 
       const data = await response.json();
@@ -373,7 +384,7 @@ document
 
       if (
         data.amount !==
-        cart.reduce((sum, item) => sum + item.price * item.qty * 100, 0)
+        orderItems.reduce((sum, item) => sum + item.price * item.qty * 100, 0)
       ) {
         throw new Error("Prices changed. Please reload and review your cart.");
       }
@@ -398,7 +409,7 @@ document
                 razorpay_payment_id: rzp_response.razorpay_payment_id,
                 razorpay_signature: rzp_response.razorpay_signature,
                 customer: { name, phone, address: fullAddress },
-                cart: cart,
+                cart: orderItems,
                 amount: data.amount,
               }),
             });
@@ -411,6 +422,7 @@ document
                 phone,
                 fullAddress,
                 rzp_response.razorpay_payment_id,
+                orderItems,
               );
             } else {
               alert("Payment verification failed: " + verifyData.error);
@@ -442,10 +454,16 @@ document
     }
   });
 
-function processOrderAfterPayment(name, phone, fullAddress, paymentId) {
+function processOrderAfterPayment(
+  name,
+  phone,
+  fullAddress,
+  paymentId,
+  orderItems,
+) {
   // ===== WHATSAPP MESSAGE =====
   let totalAmount = 0;
-  let cartItemsText = cart
+  let cartItemsText = orderItems
     .map((item) => {
       totalAmount += item.price * item.qty;
       return `- ${item.name} x ${item.qty} (₹${item.price * item.qty})`;
@@ -462,7 +480,9 @@ function processOrderAfterPayment(name, phone, fullAddress, paymentId) {
 
   // RESET FORM & CART
   document.getElementById("orderForm").reset();
-  cart = [];
+  cart = cart.filter(
+    (line) => !orderItems.some((paid) => paid.name === line.name),
+  );
   updateCartDisplay();
 }
 

@@ -498,6 +498,16 @@ body.has-cart {
   padding: 24px;
   border-radius: 18px;
 }
+#paymentNotice {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--edge);
+  font-size: 14px;
+}
+.checkout-wrapper:has(form[hidden]) {
+  grid-template-columns: minmax(0, 640px);
+  justify-content: center;
+}
 .cart-summary h3 {
   font:
     26px Georgia,
