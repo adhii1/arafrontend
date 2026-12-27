@@ -124,11 +124,17 @@ function initShelf(section) {
   let category = section.dataset.view;
   let expanded = false;
   function updatePages() {
-    const step = list.children[1]?.offsetLeft - list.children[0]?.offsetLeft;
-    pages.hidden = list.scrollWidth <= list.clientWidth + 1;
+    pages.hidden =
+      expanded ||
+      list.children.length < 2 ||
+      list.scrollWidth <= list.clientWidth + 1;
     if (pages.hidden) return;
-    const first = Math.round(list.scrollLeft / step);
-    const visible = Math.round(list.clientWidth / step);
+    const step = list.children[1].offsetLeft - list.children[0].offsetLeft;
+    const visible = Math.max(1, Math.round(list.clientWidth / step));
+    const first = Math.min(
+      list.children.length - visible,
+      Math.round(list.scrollLeft / step),
+    );
     prev.disabled = list.scrollLeft <= 1;
     next.disabled = list.scrollLeft + list.clientWidth >= list.scrollWidth - 1;
     pages.querySelector("span").textContent =
@@ -140,7 +146,7 @@ function initShelf(section) {
       list.children.length;
     const move = (direction) =>
       list.scrollBy({
-        left: direction * step * visible,
+        left: direction * step * Math.max(1, visible - 1),
         behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
           ? "instant"
           : "smooth",
@@ -148,6 +154,13 @@ function initShelf(section) {
     prev.onclick = () => move(-1);
     next.onclick = () => move(1);
   }
+  list.onkeydown = (event) => {
+    if (pages.hidden || event.target !== list) return;
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      (event.key === "ArrowLeft" ? prev : next).click();
+    }
+  };
   list.onscroll = updatePages;
   new ResizeObserver(updatePages).observe(list);
   function render() {
@@ -158,6 +171,8 @@ function initShelf(section) {
     explore.setAttribute("aria-label", explore.textContent + " " + label);
     const title = scents[category] || label;
     list.setAttribute("aria-label", title);
+    prev.setAttribute("aria-label", "Previous products in " + title);
+    next.setAttribute("aria-label", "Next products in " + title);
     list.replaceChildren();
     let items = products.filter((p) => p.category === category);
     if (isFragrance && category === "all") {
@@ -168,7 +183,16 @@ function initShelf(section) {
     }
     for (const product of items) {
       const card = get("card").content.firstElementChild.cloneNode(true);
-      card.querySelector("img").src = "images/" + product.image;
+      const photo = card.querySelector("img");
+      photo.src = "images/" + product.image;
+      if (isFragrance) {
+        const frame = document.createElement("div");
+        frame.className = "scent-photo";
+        const backdrop = photo.cloneNode();
+        backdrop.setAttribute("aria-hidden", "true");
+        photo.replaceWith(frame);
+        frame.append(backdrop, photo);
+      }
       const heading = card.querySelector("h3");
       if (isFragrance && category === "all" && !expanded) {
         const link = document.createElement("button");
