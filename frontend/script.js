@@ -1,19 +1,55 @@
 const BASE_URL = ["localhost", "127.0.0.1"].includes(location.hostname)
   ? "http://localhost:3000"
   : "https://arabackend-s633.onrender.com";
-const money = (value) => "₹" + value.toLocaleString("en-IN");
+const money = (value) =>
+  value == null ? "Price pending" : "₹" + value.toLocaleString("en-IN");
+const sameItem = (a, b) => a.name === b.name && a.size === b.size;
+const isFragranceLine = (line) =>
+  ["small", "big", "cones"].includes(
+    products.find((p) => p.name === line.name)?.category,
+  );
+const itemLabel = (item) =>
+  item.size ? `${item.name} · ${item.size}″` : item.name;
+function restoreCart(lines) {
+  const result = [];
+  for (const line of lines) {
+    const product = products.find((p) => p.name === line?.name);
+    if (
+      !product ||
+      !Number.isSafeInteger(line.qty) ||
+      line.qty < 1 ||
+      result.some((item) => sameItem(item, line))
+    )
+      continue;
+    if (
+      product.sizes
+        ? !product.sizes.includes(line.size)
+        : line.size !== undefined
+    )
+      continue;
+    result.push({
+      name: product.name,
+      price: product.price,
+      size: line.size,
+      qty: line.qty,
+    });
+  }
+  return result;
+}
 const get = (id) => document.getElementById(id);
 let products = initialProducts;
 // Restore items added via the API even before the next catalog response arrives.
 try {
-  const cached = JSON.parse(localStorage.getItem("ara-products"));
+  const cached = JSON.parse(localStorage.getItem("ara-products-v2"));
   if (
     Array.isArray(cached) &&
+    cached.length &&
     cached.every(
       (p) =>
         typeof p?.name === "string" &&
         typeof p.image === "string" &&
-        Number.isSafeInteger(p.price),
+        (p.category !== "idols" || Array.isArray(p.sizes)) &&
+        (p.price === null || Number.isSafeInteger(p.price)),
     )
   )
     products = cached;
@@ -24,10 +60,10 @@ let processing = false;
 // The previous API only supports the original fragrance products.
 let catalogReady = false;
 function payableItems() {
-  if (catalogReady) return cart;
   return cart.filter((line) => {
-    const product = products.find((p) => p.name === line.name);
-    return ["big", "small", "cones"].includes(product?.category);
+    if (line.price == null) return false;
+    if (catalogReady) return true;
+    return isFragranceLine(line);
   });
 }
 
@@ -38,7 +74,7 @@ function updateCheckout() {
   const button = get("submitOrderBtn");
   notice.hidden = !limited;
   notice.textContent = limited
-    ? "Online payment for coins and idols is currently unavailable. These items will stay in your cart."
+    ? "Only priced items are eligible for online payment. The other items will stay in your cart."
     : "";
   get("orderForm").hidden = limited && !payable.length;
   button.disabled = processing || !payable.length;
@@ -48,33 +84,48 @@ function updateCheckout() {
       0,
     );
     button.textContent = limited
-      ? "Pay " + money(amount) + " for fragrances only"
+      ? "Pay " +
+        money(amount) +
+        (payable.every(isFragranceLine)
+          ? " for fragrances only"
+          : " for available items")
       : "Proceed to Pay";
   }
 }
 
-function quantity(name) {
-  return cart.find((line) => line.name === name)?.qty || 0;
+function quantity(product) {
+  return cart.find((line) => sameItem(line, product))?.qty || 0;
 }
 
 function change(product, delta) {
   if (processing) return;
-  const qty = quantity(product.name) + delta;
-  if (!Number.isSafeInteger(qty * product.price * 100)) return;
-  const line = cart.find((item) => item.name === product.name);
+  const qty = quantity(product) + delta;
+  if (
+    !Number.isSafeInteger(qty) ||
+    qty < 0 ||
+    (product.price !== null && !Number.isSafeInteger(qty * product.price * 100))
+  )
+    return;
+  const line = cart.find((item) => sameItem(item, product));
   if (!qty) cart = cart.filter((item) => item !== line);
   else if (line) line.qty = qty;
-  else cart.push({ name: product.name, price: product.price, qty });
+  else
+    cart.push({
+      name: product.name,
+      price: product.price,
+      size: product.size,
+      qty,
+    });
   updateCartDisplay();
   get("announcement").textContent =
-    product.name +
+    itemLabel(product) +
     (qty ? ", quantity " + qty : " removed") +
     ". " +
     get("dock").querySelector("strong").textContent;
 }
 
 function controls(container, product) {
-  const qty = quantity(product.name);
+  const qty = quantity(product);
   const focused = container.contains(document.activeElement)
     ? document.activeElement.dataset.action
     : null;
@@ -83,7 +134,7 @@ function controls(container, product) {
     const btn = document.createElement("button");
     btn.textContent = label;
     btn.dataset.action = action;
-    btn.setAttribute("aria-label", action + " " + product.name);
+    btn.setAttribute("aria-label", action + " " + itemLabel(product));
     btn.onclick = () => change(product, delta);
     container.append(btn);
     return btn;
@@ -105,6 +156,20 @@ function controls(container, product) {
     ).focus({ preventScroll: true });
 }
 
+function refreshControls(card, product) {
+  const selector = card.querySelector("select");
+  const actions = card.querySelector(".actions");
+  const selected = selector?.value
+    ? { ...product, size: Number(selector.value) }
+    : product;
+  controls(actions, selected);
+  if (selector && !selector.value) {
+    const add = actions.querySelector("button");
+    add.disabled = true;
+    add.title = "Select a size first";
+  }
+}
+
 function initShelf(section) {
   section.append(get("shelf-controls").content.cloneNode(true));
   const list = section.querySelector("ul");
@@ -117,12 +182,39 @@ function initShelf(section) {
     section.getAttribute("aria-label") ||
     section.querySelector(".intro :is(h2,h3)").textContent;
   const scents = {
-    big: "Incense sticks · Big box",
-    small: "Incense sticks · Small box",
-    cones: "Incense cones",
+    small: "Small Box",
+    big: "Big Box",
+    sticks: "Incense Sticks",
   };
+  const isStick = (p) => p.category === "big" || p.category === "small";
+  function framePhoto(photo) {
+    const frame = document.createElement("div");
+    frame.className = "scent-photo";
+    const backdrop = photo.cloneNode();
+    backdrop.setAttribute("aria-hidden", "true");
+    frame.append(backdrop, photo);
+    return frame;
+  }
+
+  function fragranceMenu() {
+    for (const [key, title] of Object.entries(scents)) {
+      const li = document.createElement("li");
+      const link = document.createElement("button");
+      link.className = "fragrance-link";
+      link.onclick = () => select(key);
+      const image = document
+        .querySelector('[data-target="' + key + '"] img')
+        .cloneNode();
+      const caption = document.createElement("span");
+      caption.textContent = title;
+      link.append(framePhoto(image), caption);
+      li.append(link);
+      list.append(li);
+    }
+  }
   let category = section.dataset.view;
   let expanded = false;
+  const selectedHeights = new Map();
   function updatePages() {
     pages.hidden =
       expanded ||
@@ -130,20 +222,20 @@ function initShelf(section) {
       list.scrollWidth <= list.clientWidth + 1;
     if (pages.hidden) return;
     const step = list.children[1].offsetLeft - list.children[0].offsetLeft;
-    const visible = Math.max(1, Math.round(list.clientWidth / step));
-    const first = Math.min(
-      list.children.length - visible,
-      Math.round(list.scrollLeft / step),
-    );
+    const visible = Math.max(1, Math.floor((list.clientWidth + 3) / step));
+    const first =
+      list.scrollLeft + list.clientWidth >= list.scrollWidth - 1
+        ? list.children.length - visible
+        : Math.min(
+            list.children.length - visible,
+            Math.round(list.scrollLeft / step),
+          );
     prev.disabled = list.scrollLeft <= 1;
     next.disabled = list.scrollLeft + list.clientWidth >= list.scrollWidth - 1;
+    const range =
+      visible === 1 ? String(first + 1) : `${first + 1}–${first + visible}`;
     pages.querySelector("span").textContent =
-      first +
-      1 +
-      "–" +
-      Math.min(first + visible, list.children.length) +
-      " of " +
-      list.children.length;
+      `${range} of ${list.children.length}`;
     const move = (direction) =>
       list.scrollBy({
         left: direction * step * Math.max(1, visible - 1),
@@ -175,45 +267,50 @@ function initShelf(section) {
     next.setAttribute("aria-label", "Next products in " + title);
     list.replaceChildren();
     let items = products.filter((p) => p.category === category);
-    if (isFragrance && category === "all") {
-      items = Object.keys(scents).flatMap((key) => {
-        const group = products.filter((p) => p.category === key);
-        return expanded ? group : group.slice(0, 1);
-      });
+    if (isFragrance) {
+      if (category === "all" && !expanded) fragranceMenu();
+      if (category === "all" && expanded)
+        items = products.filter((p) => isStick(p) || p.category === "cones");
+      if (category === "sticks") items = products.filter(isStick);
+      section.querySelector(".intro p").textContent =
+        scents[category] || "Sacred scents for a serene ambience";
     }
     for (const product of items) {
       const card = get("card").content.firstElementChild.cloneNode(true);
       const photo = card.querySelector("img");
       photo.src = "images/" + product.image;
-      if (isFragrance) {
-        const frame = document.createElement("div");
-        frame.className = "scent-photo";
-        const backdrop = photo.cloneNode();
-        backdrop.setAttribute("aria-hidden", "true");
-        photo.replaceWith(frame);
-        frame.append(backdrop, photo);
-      }
+      if (isFragrance) card.prepend(framePhoto(photo));
       const heading = card.querySelector("h3");
-      if (isFragrance && category === "all" && !expanded) {
-        const link = document.createElement("button");
-        link.textContent = scents[product.category];
-        link.onclick = () => select(product.category);
-        heading.append(link);
-        heading.append(
-          document.createElement("br"),
-          product.name.split(" (")[0],
-        );
-      } else heading.textContent = product.name;
+      heading.textContent = product.name;
+      if (product.sizes) {
+        const size = document.createElement("select");
+        size.setAttribute("aria-label", "Size for " + product.name);
+        size.add(new Option("Select size", ""));
+        for (const height of product.sizes)
+          size.add(new Option(height + "″", height));
+        const selected = selectedHeights.get(product.name);
+        if (product.sizes.includes(selected)) size.value = String(selected);
+        size.onchange = () => {
+          selectedHeights.set(product.name, Number(size.value));
+          refreshControls(card, product);
+        };
+        heading.after(size);
+      }
       card.querySelector("strong").textContent = money(product.price);
       card.dataset.name = product.name;
-      controls(card.querySelector(".actions"), product);
+      refreshControls(card, product);
       list.append(card);
     }
     list.parentElement.querySelector(".empty").hidden = !!list.children.length;
     list.scrollLeft = 0;
     updatePages();
     get("announcement").textContent =
-      title + ", " + list.children.length + " products";
+      title +
+      ", " +
+      list.children.length +
+      (isFragrance && !expanded && category === "all"
+        ? " sections"
+        : " products");
   }
   function select(key) {
     category = key;
@@ -251,7 +348,11 @@ new ResizeObserver(showDock).observe(get("shop"));
 
 function updateCartDisplay() {
   const count = cart.reduce((sum, item) => sum + item.qty, 0);
-  const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+  const pending = cart.some((item) => item.price == null);
+  const priced = cart.filter((item) => item.price != null);
+  const total = priced.length
+    ? priced.reduce((sum, item) => sum + item.price * item.qty, 0)
+    : null;
   document.body.classList.toggle("has-cart", !!count);
   get("count").textContent = count;
   const thumbs = get("dock").querySelector(".thumbs");
@@ -263,14 +364,20 @@ function updateCartDisplay() {
     thumbs.append(img);
   }
   get("dock").querySelector("strong").textContent =
-    count + (count === 1 ? " item" : " items") + " · " + money(total);
+    count +
+    (count === 1 ? " item" : " items") +
+    " · " +
+    (pending && total !== null ? money(total) + " priced" : money(total));
   showDock();
   updateCheckout();
   get("cartTotalDisplay").style.display = count ? "block" : "none";
-  get("cartTotalDisplay").textContent = "Subtotal  " + money(total);
-  document.querySelectorAll(".rows li").forEach((card) => {
-    controls(
-      card.querySelector(".actions"),
+  get("cartTotalDisplay").textContent =
+    total === null
+      ? "Price pending"
+      : (pending ? "Priced items  " : "Subtotal  ") + money(total);
+  document.querySelectorAll(".rows li[data-name]").forEach((card) => {
+    refreshControls(
+      card,
       products.find((p) => p.name === card.dataset.name),
     );
   });
@@ -293,12 +400,14 @@ function updateCartDisplay() {
     li.innerHTML =
       '<img alt=""><div><b></b><p></p></div><div class="actions"></div><button class="remove">×</button>';
     li.querySelector("img").src = "images/" + product.image;
-    li.querySelector("b").textContent = line.name;
-    li.querySelector("p").textContent = money(line.price * line.qty);
-    controls(li.querySelector(".actions"), product);
+    li.querySelector("b").textContent = itemLabel(line);
+    li.querySelector("p").textContent = money(
+      line.price == null ? null : line.price * line.qty,
+    );
+    controls(li.querySelector(".actions"), line);
     const remove = li.querySelector(".remove");
-    remove.setAttribute("aria-label", "Remove all " + line.name);
-    remove.onclick = () => change(product, -line.qty);
+    remove.setAttribute("aria-label", "Remove all " + itemLabel(line));
+    remove.onclick = () => change(line, -line.qty);
     list.append(li);
   }
   if (focused) {
@@ -316,11 +425,7 @@ function updateCartDisplay() {
 const refreshShelves = [...document.querySelectorAll(".shelf")].map(initShelf);
 try {
   const saved = JSON.parse(localStorage.getItem("ara-cart"));
-  if (Array.isArray(saved))
-    cart = products.flatMap(({ name, price }) => {
-      const qty = saved.find((item) => item?.name === name)?.qty;
-      return Number.isSafeInteger(qty) && qty > 0 ? [{ name, price, qty }] : [];
-    });
+  if (Array.isArray(saved)) cart = restoreCart(saved);
 } catch {}
 updateCartDisplay();
 
@@ -329,7 +434,12 @@ function loadCatalog() {
     .then(async (response) => {
       if (!response.ok) throw new Error("Catalog unavailable");
       const latest = await response.json();
-      if (!Array.isArray(latest)) throw new Error("Invalid catalog");
+      if (
+        !Array.isArray(latest) ||
+        !latest.length ||
+        latest.some((p) => p.category === "idols" && !Array.isArray(p.sizes))
+      )
+        throw new Error("Outdated catalog");
       if (processing) {
         setTimeout(loadCatalog, 5000);
         return;
@@ -341,12 +451,9 @@ function loadCatalog() {
       }
       products = latest;
       try {
-        localStorage.setItem("ara-products", JSON.stringify(products));
+        localStorage.setItem("ara-products-v2", JSON.stringify(products));
       } catch {}
-      cart = cart.flatMap((line) => {
-        const current = products.find((p) => p.name === line.name);
-        return current ? [{ ...line, price: current.price }] : [];
-      });
+      cart = restoreCart(cart);
       refreshShelves.forEach((refresh) => refresh());
       updateCartDisplay();
     })
@@ -377,6 +484,12 @@ document
     // Keep the same order lines through pricing, verification and confirmation.
     const orderItems = payableItems().map((item) => ({ ...item }));
     if (processing || !orderItems.length) return;
+    if (typeof window.Razorpay !== "function") {
+      alert(
+        "Payment checkout hasn't loaded. Please refresh and try again. Your cart is saved.",
+      );
+      return;
+    }
     processing = true;
     submitBtn.disabled = true;
     submitBtn.innerText = "Processing...";
@@ -490,7 +603,7 @@ function processOrderAfterPayment(
   let cartItemsText = orderItems
     .map((item) => {
       totalAmount += item.price * item.qty;
-      return `- ${item.name} x ${item.qty} (₹${item.price * item.qty})`;
+      return `- ${itemLabel(item)} x ${item.qty} (₹${item.price * item.qty})`;
     })
     .join("\n");
 
@@ -505,7 +618,7 @@ function processOrderAfterPayment(
   // RESET FORM & CART
   document.getElementById("orderForm").reset();
   cart = cart.filter(
-    (line) => !orderItems.some((paid) => paid.name === line.name),
+    (line) => !orderItems.some((paid) => sameItem(paid, line)),
   );
   updateCartDisplay();
 }
